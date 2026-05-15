@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
@@ -27,12 +28,15 @@ const configRoutes = require('./server/routes/config.routes');
 const uploadRoutes = require('./server/routes/upload.routes');
 const usersRoutes = require('./server/routes/users.routes');
 
+const settingsRoutes = require('./server/routes/settings.routes');
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/assets', assetsRoutes);
 app.use('/api/checkouts', checkoutsRoutes);
 app.use('/api/employees', employeesRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/settings', settingsRoutes);
 app.use('/api', configRoutes);
 
 // Fallback for missing React routes (client-side routing)

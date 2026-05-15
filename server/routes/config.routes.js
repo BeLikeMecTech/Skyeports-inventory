@@ -48,15 +48,22 @@ router.post('/locations', auth, adminOnly, (req, res) => {
 
 // Dashboard metrics
 router.get('/dashboard', auth, (req,res) => {
+  const total_assets = db.prepare('SELECT COUNT(*) as c FROM assets').get()?.c||0;
+  const in_use = db.prepare("SELECT COUNT(*) as c FROM assets WHERE status='in-use'").get()?.c||0;
+  const maintenance = db.prepare("SELECT COUNT(*) as c FROM assets WHERE status='maintenance'").get()?.c||0;
+  const total_value = db.prepare("SELECT SUM(purchase_price) as v FROM assets WHERE purchase_price IS NOT NULL").get()?.v||0;
+  const active_checkouts = db.prepare("SELECT COUNT(*) as c FROM checkouts WHERE status='active'").get()?.c||0;
+
   res.json({
-    total_assets: db.prepare('SELECT COUNT(*) as c FROM assets').get()?.c||0,
+    total_assets,
     available: db.prepare("SELECT COUNT(*) as c FROM assets WHERE status='available'").get()?.c||0,
-    in_use: db.prepare("SELECT COUNT(*) as c FROM assets WHERE status='in-use'").get()?.c||0,
-    maintenance: db.prepare("SELECT COUNT(*) as c FROM assets WHERE status='maintenance'").get()?.c||0,
-    total_value: db.prepare("SELECT COALESCE(SUM(purchase_price),0) as v FROM assets WHERE status!='retired'").get()?.v||0,
-    categories: db.prepare("SELECT c.name,c.icon,c.color,(SELECT COUNT(*) FROM assets a WHERE a.category_id=c.id) as count FROM categories c ORDER BY count DESC").all(),
-    locations: db.prepare("SELECT l.name,l.type,(SELECT COUNT(*) FROM assets a WHERE a.location_id=l.id) as count FROM locations l ORDER BY count DESC").all(),
-    recent_activity: db.prepare("SELECT h.*, a.name as asset_name, u.full_name as user_name FROM asset_history h LEFT JOIN assets a ON h.asset_id = a.id LEFT JOIN users u ON h.changed_by = u.id ORDER BY h.created_at DESC LIMIT 10").all()
+    in_use,
+    maintenance,
+    total_value: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(total_value),
+    active_checkouts,
+    categories: db.prepare("SELECT c.name,c.icon,c.color,(SELECT COUNT(*) FROM assets a WHERE a.category_id=c.id) as count FROM categories c ORDER BY count DESC LIMIT 5").all(),
+    locations: db.prepare("SELECT l.name,l.type,(SELECT COUNT(*) FROM assets a WHERE a.location_id=l.id) as count FROM locations l ORDER BY count DESC LIMIT 5").all(),
+    recent_activity: db.prepare("SELECT h.*, a.name as asset_name, u.full_name as user_name FROM asset_history h LEFT JOIN assets a ON h.asset_id = a.id LEFT JOIN users u ON h.changed_by = u.id ORDER BY h.created_at DESC LIMIT 8").all()
   });
 });
 

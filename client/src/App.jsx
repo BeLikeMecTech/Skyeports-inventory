@@ -10,6 +10,7 @@ import Scanner from './pages/Scanner';
 import Projects from './pages/Projects';
 import UsersPage from './pages/Users';
 import AuditLog from './pages/AuditLog';
+import SettingsPage from './pages/Settings';
 import './App.css';
 
 const NavigationLinks = () => {
@@ -57,7 +58,7 @@ const ProtectedRoute = ({ children }) => {
     setSearchQuery(val);
     if (val.length < 2) { setSearchResults(null); return; }
     try {
-      const res = await axios.get(`/api/search/global?q=${val}`);
+      const res = await axios.get(`/api/assets/search/global?q=${val}`);
       setSearchResults(res.data);
     } catch {}
   };
@@ -184,7 +185,6 @@ const ProtectedRoute = ({ children }) => {
 
 // Dummy placeholders until we build them
 const Locations = () => <div style={{padding: 24}}><h1>Locations (Coming Soon)</h1></div>;
-const SettingsPage = () => <div style={{padding: 24}}><h1>System Settings</h1></div>;
 const MoreMobileMenu = () => <div style={{padding: 24}}><h1>More Menu (Coming Soon)</h1><UsersPage/><AuditLog/></div>;
 
 export default function App() {

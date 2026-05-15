@@ -104,7 +104,7 @@ class DatabaseManager {
      const schema = [
       `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, role TEXT DEFAULT 'assistant', full_name TEXT, email TEXT, avatar TEXT, created_at DATETIME DEFAULT (datetime('now')), last_login DATETIME, is_active INTEGER DEFAULT 1)`,
       // NEW TABLE for employees
-      `CREATE TABLE IF NOT EXISTS employees (id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT NOT NULL, email TEXT, department TEXT, phone TEXT, created_at DATETIME DEFAULT (datetime('now')), is_active INTEGER DEFAULT 1)`,
+      `CREATE TABLE IF NOT EXISTS employees (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id TEXT UNIQUE, full_name TEXT NOT NULL, email TEXT, department TEXT, phone TEXT, created_at DATETIME DEFAULT (datetime('now')), is_active INTEGER DEFAULT 1)`,
       `CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, parent_id INTEGER, icon TEXT DEFAULT '📦', color TEXT DEFAULT '#6366f1', description TEXT, created_at DATETIME DEFAULT (datetime('now')))`,
       `CREATE TABLE IF NOT EXISTS locations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, type TEXT DEFAULT 'storage', description TEXT, address TEXT, created_at DATETIME DEFAULT (datetime('now')))`,
       // MODIFIED assets table
@@ -117,12 +117,25 @@ class DatabaseManager {
       `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, resource TEXT, resource_id TEXT, details TEXT, ip_address TEXT, created_at DATETIME DEFAULT (datetime('now')))`,
       // NEW TABLES FOR V2.1
       `CREATE TABLE IF NOT EXISTS asset_serials (id INTEGER PRIMARY KEY AUTOINCREMENT, asset_id INTEGER NOT NULL, serial_number TEXT UNIQUE NOT NULL, status TEXT DEFAULT 'available', assigned_employee_id INTEGER, created_at DATETIME DEFAULT (datetime('now')))`,
-      `CREATE TABLE IF NOT EXISTS asset_media (id INTEGER PRIMARY KEY AUTOINCREMENT, asset_id INTEGER NOT NULL, url TEXT NOT NULL, type TEXT DEFAULT 'image', created_at DATETIME DEFAULT (datetime('now')))`
+      `CREATE TABLE IF NOT EXISTS asset_media (id INTEGER PRIMARY KEY AUTOINCREMENT, asset_id INTEGER NOT NULL, url TEXT NOT NULL, type TEXT DEFAULT 'image', created_at DATETIME DEFAULT (datetime('now')))`,
+      `CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value TEXT, category TEXT, updated_at DATETIME DEFAULT (datetime('now')))`
     ];
     for (const stmt of schema) {
       try { this.db.run(stmt); } catch(e) { }
     }
     
+    // Seed default settings if empty
+    try {
+      const count = this.db.exec("SELECT COUNT(*) as c FROM system_settings")[0].values[0][0];
+      if (count === 0) {
+        this.db.run("INSERT INTO system_settings (key, value, category) VALUES ('company_name', 'Skyesports', 'organization')");
+        this.db.run("INSERT INTO system_settings (key, value, category) VALUES ('currency', 'INR', 'organization')");
+        this.db.run("INSERT INTO system_settings (key, value, category) VALUES ('low_stock_threshold', '5', 'notifications')");
+        this.db.run("INSERT INTO system_settings (key, value, category) VALUES ('maintenance_reminder_days', '7', 'notifications')");
+        this.db.run("INSERT INTO system_settings (key, value, category) VALUES ('allow_public_registration', '0', 'security')");
+      }
+    } catch(e) {}
+
     // Attempt schema migrations if they exist but don't have new columns
     try { this.db.run("ALTER TABLE assets ADD COLUMN quantity INTEGER DEFAULT 1"); } catch(e) {}
     try { this.db.run("ALTER TABLE assets ADD COLUMN is_consumable INTEGER DEFAULT 0"); } catch(e) {}
@@ -133,6 +146,9 @@ class DatabaseManager {
     try { this.db.run("ALTER TABLE assets ADD COLUMN brand TEXT"); } catch(e) {}
     try { this.db.run("ALTER TABLE assets ADD COLUMN purchase_date DATE"); } catch(e) {}
     try { this.db.run("ALTER TABLE assets ADD COLUMN warranty_expiry DATE"); } catch(e) {}
+    try { this.db.run("ALTER TABLE employees ADD COLUMN employee_id TEXT"); } catch(e) {}
+    try { this.db.run("ALTER TABLE assets ADD COLUMN warranty_url TEXT"); } catch(e) {}
+    try { this.db.run("ALTER TABLE assets ADD COLUMN sub_category_id INTEGER"); } catch(e) {}
     
     this.save();
   }

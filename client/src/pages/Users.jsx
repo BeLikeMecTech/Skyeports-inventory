@@ -14,7 +14,7 @@ export default function UsersPage() {
   // Modal Form State
   const [form, setForm] = useState({
     username: '', full_name: '', email: '', password: '', role: 'viewer', 
-    department: '', phone: ''
+    department: '', phone: '', employee_id: ''
   });
 
   useEffect(() => {
@@ -59,7 +59,8 @@ export default function UsersPage() {
       password: '', // Don't show existing password
       role: item.role || 'viewer',
       department: item.department || '',
-      phone: item.phone || ''
+      phone: item.phone || '',
+      employee_id: item.employee_id || ''
     });
     setShowModal(true);
   };
@@ -119,7 +120,7 @@ export default function UsersPage() {
                   <tr key={item.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }} className="table-row-hover">
                     <td style={{ padding: 16 }}>
                       <div style={{ fontWeight: 'bold', fontSize: 14 }}>{item.full_name}</div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{item.username || `ID: EMP-${String(item.id).padStart(3,'0')}`}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{item.username || item.employee_id || `ID: EMP-${String(item.id).padStart(3,'0')}`}</div>
                     </td>
                     <td style={{ padding: 16 }}>
                       {activeTab === 'users' ? (
@@ -206,12 +207,16 @@ export default function UsersPage() {
               ) : (
                 <>
                   <div>
+                    <label className="field-label">Employee ID (Optional)</label>
+                    <input className="glass-input" value={form.employee_id} onChange={e => setForm({...form, employee_id: e.target.value})} placeholder="e.g. SKYEM-001" />
+                  </div>
+                  <div>
                     <label className="field-label">Department / Team</label>
                     <input className="glass-input" value={form.department} onChange={e => setForm({...form, department: e.target.value})} placeholder="e.g. Production, IT" />
                   </div>
                   <div>
                     <label className="field-label">Phone Number</label>
-                    <input className="glass-input" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} />
+                    <input className="glass-input" value={form.phone} onChange={e=>setForm({...form, phone: e.target.value})} />
                   </div>
                 </>
               )}

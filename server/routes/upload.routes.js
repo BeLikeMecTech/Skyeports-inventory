@@ -4,12 +4,13 @@ const path = require('path');
 const fs = require('fs');
 const { makeAuth } = require('../middleware/auth.middleware');
 const db = require('../db/database');
+const { uploadToDrive } = require('../services/google.service');
 
 const router = express.Router();
 const auth = makeAuth(db);
 
 // Ensure uploads directory exists
-const uploadDir = path.join(process.cwd(), 'uploads');
+const uploadDir = path.join(process.cwd(), 'uploads', 'temp');
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -30,13 +31,21 @@ const upload = multer({
 });
 
 // Single or Multiple file upload
-router.post('/', auth, upload.array('files', 10), (req, res) => {
+router.post('/', auth, upload.array('files', 10), async (req, res) => {
   try {
-    const files = req.files.map(f => ({
-      name: f.originalname,
-      url: `/uploads/${f.filename}`,
-      type: f.mimetype.split('/')[0]
-    }));
+    const files = [];
+    for (const f of req.files) {
+      const localPath = f.path;
+      let driveUrl = await uploadToDrive(localPath, f.originalname, f.mimetype);
+      
+      files.push({
+        name: f.originalname,
+        url: driveUrl || `/uploads/temp/${f.filename}`, // Fallback to local if Drive fails
+        localUrl: `/uploads/temp/${f.filename}`,
+        driveUrl: driveUrl,
+        type: f.mimetype.split('/')[0]
+      });
+    }
     res.json({ success: true, files });
   } catch (e) {
     res.status(500).json({ error: 'Upload failed: ' + e.message });
